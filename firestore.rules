@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() <= 20 && val.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isRequiredDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidWorkspaceProfile(data) {
+      return data.keys().hasAll([
+        'ownerId', 'companyName', 'founderName', 'location', 'seededRoadmap', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'companyName', 'founderName', 'location', 'seededRoadmap', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+      && data.founderName is string && data.founderName.size() >= 1 && data.founderName.size() <= 120
+      && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+      && data.seededRoadmap is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'category', 'location', 'termsSummary',
+        'fundingValue', 'equityTerms', 'priorityTier', 'status',
+        'deadlineType', 'deadlineDate', 'cohortWindow', 'leadAssetFocus',
+        'portalUrl', 'submissionNotes', 'checklistCompleted', 'checklistTotal',
+        'nextAction', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'category', 'location', 'termsSummary',
+        'fundingValue', 'equityTerms', 'priorityTier', 'status',
+        'deadlineType', 'deadlineDate', 'cohortWindow', 'leadAssetFocus',
+        'portalUrl', 'submissionNotes', 'checklistCompleted', 'checklistTotal',
+        'nextAction', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.category in ['global_accelerator', 'pitch_competition', 'india_ecosystem']
+      && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+      && data.termsSummary is string && data.termsSummary.size() >= 1 && data.termsSummary.size() <= 400
+      && data.fundingValue is string && data.fundingValue.size() <= 120
+      && data.equityTerms is string && data.equityTerms.size() <= 120
+      && data.priorityTier in ['priority_1', 'priority_2', 'watchlist']
+      && data.status in [
+        'researching', 'drafting', 'ready_to_submit', 'submitted',
+        'interview', 'accepted', 'waitlisted', 'declined', 'closed_watch', 'archived'
+      ]
+      && data.deadlineType in ['fixed', 'rolling', 'annual_watch', 'closed']
+      && isValidDateString(data.deadlineDate)
+      && data.cohortWindow is string && data.cohortWindow.size() <= 120
+      && data.leadAssetFocus is string && data.leadAssetFocus.size() <= 160
+      && data.portalUrl is string && data.portalUrl.size() <= 400
+      && data.submissionNotes is string && data.submissionNotes.size() <= 4000
+      && data.checklistCompleted is int && data.checklistCompleted >= 0 && data.checklistCompleted <= 100
+      && data.checklistTotal is int && data.checklistTotal >= 0 && data.checklistTotal <= 100
+      && data.nextAction is string && data.nextAction.size() <= 240
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, applicationId) {
+      return data.keys().hasAll([
+        'ownerId', 'applicationId', 'title', 'dueDate', 'completed', 'category', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'applicationId', 'title', 'dueDate', 'completed', 'category', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.applicationId)
+      && data.applicationId == applicationId
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+      && isValidDateString(data.dueDate)
+      && data.completed is bool
+      && data.category in ['eligibility', 'narrative', 'demo_evidence', 'documents', 'submission', 'follow_up']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll([
+        'ownerId', 'applicationId', 'applicationName', 'title', 'remindAt',
+        'urgency', 'dismissed', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'applicationId', 'applicationName', 'title', 'remindAt',
+        'urgency', 'dismissed', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.applicationId is string && data.applicationId.size() <= 128 && data.applicationId.matches('^([a-zA-Z0-9_\\-]+)?$')
+      && data.applicationName is string && data.applicationName.size() <= 160
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && isRequiredDateString(data.remindAt)
+      && data.urgency in ['critical', 'high', 'normal']
+      && data.dismissed is bool
+      && data.notes is string && data.notes.size() <= 500
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll([
+        'ownerId', 'applicationId', 'applicationName', 'title', 'docType',
+        'storageMode', 'fileName', 'mimeType', 'fileSizeBytes', 'externalUrl',
+        'localAssetPath', 'localBlobKey', 'contentDraft', 'versionLabel',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'applicationId', 'applicationName', 'title', 'docType',
+        'storageMode', 'fileName', 'mimeType', 'fileSizeBytes', 'externalUrl',
+        'localAssetPath', 'localBlobKey', 'contentDraft', 'versionLabel',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.applicationId is string && data.applicationId.size() <= 128 && data.applicationId.matches('^([a-zA-Z0-9_\\-]+)?$')
+      && data.applicationName is string && data.applicationName.size() <= 160
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && data.docType in ['pitch_deck', 'one_pager', 'demo_video', 'certificate', 'application_qa', 'financials', 'other']
+      && data.storageMode in ['bundled_asset', 'external_link', 'local_file', 'text_draft']
+      && data.fileName is string && data.fileName.size() <= 200
+      && data.mimeType is string && data.mimeType.size() <= 120
+      && data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 104857600
+      && data.externalUrl is string && data.externalUrl.size() <= 600
+      && data.localAssetPath is string && data.localAssetPath.size() <= 300
+      && data.localBlobKey is string && data.localBlobKey.size() <= 128
+      && data.contentDraft is string && data.contentDraft.size() <= 8000
+      && data.versionLabel is string && data.versionLabel.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspaceProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspaceProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'founderName', 'location', 'seededRoadmap', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isOwner(existing().ownerId)
+        && existing().status != 'archived'
+        && isValidApplication(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update status or priority
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priorityTier', 'nextAction', 'updatedAt'])
+          ||
+          // Action: Sync checklist counters
+          incoming().diff(existing()).affectedKeys().hasOnly(['checklistCompleted', 'checklistTotal', 'updatedAt'])
+          ||
+          // Action: Full detail edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'location', 'termsSummary', 'fundingValue', 'equityTerms',
+            'priorityTier', 'status', 'deadlineType', 'deadlineDate', 'cohortWindow',
+            'leadAssetFocus', 'portalUrl', 'submissionNotes', 'nextAction', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(applicationId) && isOwner(existing().ownerId);
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(applicationId) && isValidId(taskId)
+          && isOwner(existing().ownerId)
+          && get(/databases/$(database)/documents/applications/$(applicationId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/applications/$(applicationId)).data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(applicationId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), applicationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/applications/$(applicationId))
+          && getAfter(/databases/$(database)/documents/applications/$(applicationId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isValidId(applicationId)
+          && isValidId(taskId)
+          && isOwner(existing().ownerId)
+          && isValidTask(incoming(), applicationId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().applicationId == existing().applicationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/applications/$(applicationId)).data.ownerId == request.auth.uid
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dueDate', 'completed', 'category', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(applicationId)
+          && isValidId(taskId)
+          && isOwner(existing().ownerId)
+          && get(/databases/$(database)/documents/applications/$(applicationId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /reminders/{reminderId} {
+      allow get: if isValidId(reminderId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(reminderId)
+        && isValidReminder(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().applicationId == ''
+          || (
+            existsAfter(/databases/$(database)/documents/applications/$(incoming().applicationId))
+            && getAfter(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(reminderId)
+        && isOwner(existing().ownerId)
+        && isValidReminder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().applicationId == ''
+          || (
+            exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.ownerId == request.auth.uid
+          )
+        )
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['dismissed', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'applicationId', 'applicationName', 'title', 'remindAt', 'urgency', 'dismissed', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(reminderId) && isOwner(existing().ownerId);
+    }
+
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(documentId)
+        && isValidDocument(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().applicationId == ''
+          || (
+            existsAfter(/databases/$(database)/documents/applications/$(incoming().applicationId))
+            && getAfter(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(documentId)
+        && isOwner(existing().ownerId)
+        && isValidDocument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().applicationId == ''
+          || (
+            exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
+            && get(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.ownerId == request.auth.uid
+          )
+        )
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['contentDraft', 'versionLabel', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'applicationId', 'applicationName', 'title', 'docType', 'storageMode',
+            'fileName', 'mimeType', 'fileSizeBytes', 'externalUrl', 'localAssetPath',
+            'localBlobKey', 'contentDraft', 'versionLabel', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(documentId) && isOwner(existing().ownerId);
+    }
+  }
+}

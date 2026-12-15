@@ -1,0 +1,411 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Founder workspace configuration and roadmap seed state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "founderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "seededRoadmap": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyName",
+        "founderName",
+        "location",
+        "seededRoadmap",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AcceleratorApplication": {
+      "title": "AcceleratorApplication",
+      "description": "Tracked accelerator, grant, or pitch competition submission.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["global_accelerator", "pitch_competition", "india_ecosystem"]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "termsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "fundingValue": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "equityTerms": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "priorityTier": {
+          "type": "string",
+          "enum": ["priority_1", "priority_2", "watchlist"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "researching",
+            "drafting",
+            "ready_to_submit",
+            "submitted",
+            "interview",
+            "accepted",
+            "waitlisted",
+            "declined",
+            "closed_watch",
+            "archived"
+          ]
+        },
+        "deadlineType": {
+          "type": "string",
+          "enum": ["fixed", "rolling", "annual_watch", "closed"]
+        },
+        "deadlineDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "cohortWindow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "leadAssetFocus": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "portalUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "submissionNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "checklistCompleted": {
+          "type": "integer"
+        },
+        "checklistTotal": {
+          "type": "integer"
+        },
+        "nextAction": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "location",
+        "termsSummary",
+        "fundingValue",
+        "equityTerms",
+        "priorityTier",
+        "status",
+        "deadlineType",
+        "deadlineDate",
+        "cohortWindow",
+        "leadAssetFocus",
+        "portalUrl",
+        "submissionNotes",
+        "checklistCompleted",
+        "checklistTotal",
+        "nextAction",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApplicationChecklistItem": {
+      "title": "ApplicationChecklistItem",
+      "description": "Actionable submission task tied to a specific accelerator application.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["eligibility", "narrative", "demo_evidence", "documents", "submission", "follow_up"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "applicationId",
+        "title",
+        "dueDate",
+        "completed",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeadlineReminder": {
+      "title": "DeadlineReminder",
+      "description": "Deadline or follow-up reminder for an accelerator submission.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "applicationName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "remindAt": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["critical", "high", "normal"]
+        },
+        "dismissed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "applicationId",
+        "applicationName",
+        "title",
+        "remindAt",
+        "urgency",
+        "dismissed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultDocument": {
+      "title": "VaultDocument",
+      "description": "Stored application document metadata, submission draft, or external link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "applicationName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["pitch_deck", "one_pager", "demo_video", "certificate", "application_qa", "financials", "other"]
+        },
+        "storageMode": {
+          "type": "string",
+          "enum": ["bundled_asset", "external_link", "local_file", "text_draft"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "fileSizeBytes": {
+          "type": "integer"
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "localAssetPath": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "localBlobKey": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contentDraft": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "versionLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "applicationId",
+        "applicationName",
+        "title",
+        "docType",
+        "storageMode",
+        "fileName",
+        "mimeType",
+        "fileSizeBytes",
+        "externalUrl",
+        "localAssetPath",
+        "localBlobKey",
+        "contentDraft",
+        "versionLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceProfile"
+      },
+      "description": "Founder workspace profile and roadmap initialization state."
+    },
+    "/applications/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/AcceleratorApplication"
+      },
+      "description": "Accelerator, grant, and pitch competition submission records."
+    },
+    "/applications/{applicationId}/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/ApplicationChecklistItem"
+      },
+      "description": "Submission checklist tasks belonging to an accelerator application."
+    },
+    "/reminders/{reminderId}": {
+      "schema": {
+        "$ref": "#/entities/DeadlineReminder"
+      },
+      "description": "Deadline and follow-up reminders tied to applications."
+    },
+    "/documents/{documentId}": {
+      "schema": {
+        "$ref": "#/entities/VaultDocument"
+      },
+      "description": "Document vault items, pitch decks, Q&A drafts, and resource links."
+    }
+  }
+}

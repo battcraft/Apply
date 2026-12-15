@@ -1,0 +1,6 @@
+{
+  "name": "ZaZen Launchpad Tracker",
+  "description": "Action-targeted accelerator, grant, and pitch competition tracker for ZaZen Systems with deadline reminders, submission checklists, and document vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
